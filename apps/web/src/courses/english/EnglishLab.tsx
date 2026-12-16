@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { VolumeIcon } from '../../components/icons/Icons';
 
 interface FlashItem {
   cat: string;
@@ -72,7 +73,7 @@ export const EnglishLab: React.FC = () => {
                 className="eng-btn"
                 onClick={() => setAccent((a) => (a === 'en-US' ? 'en-GB' : 'en-US'))}
               >
-                {accent === 'en-US' ? '🇺🇸 미국 발음' : '🇬🇧 영국 발음'}
+                {accent === 'en-US' ? 'US (미국)' : 'UK (영국)'}
               </button>
             </div>
           </div>
@@ -106,7 +107,8 @@ export const EnglishLab: React.FC = () => {
                   speak(card.en);
                 }}
               >
-                정답 확인 &amp; 원어민 발음 듣기 🔊
+                <VolumeIcon size={14} />
+                <span>정답 확인 · 발음 듣기</span>
               </button>
             )}
           </div>
@@ -123,7 +125,8 @@ export const EnglishLab: React.FC = () => {
               ← 이전 표현
             </button>
             <button type="button" className="eng-btn" onClick={() => speak(card.en)}>
-              🔊 원어민 발음 다시 듣기
+              <VolumeIcon size={13} />
+              <span>다시 듣기</span>
             </button>
             <button
               type="button"

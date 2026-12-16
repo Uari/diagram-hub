@@ -681,24 +681,26 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
       <div className="stage__tools">
         <button
           type="button"
-          className={`tool-btn${!animRunning ? ' is-on' : ''}`}
+          id="playPauseBtn"
+          className={`tool${!animRunning ? ' is-on' : ''}`}
           onClick={() => setAnimRunning((v) => !v)}
         >
-          <span>{animRunning ? '⏸ 움직임' : '▶ 움직임 재개'}</span>
+          <span>{animRunning ? '일시정지' : '재생'}</span>
         </button>
         <button
           type="button"
-          className={`tool-btn${autoStep ? ' is-on' : ''}`}
+          id="autoStepBtn"
+          className={`tool${autoStep ? ' is-on' : ''}`}
           onClick={onToggleAutoStep}
         >
-          <span>{autoStep ? '⏸ 자동진행 중' : '▶ 자동진행'}</span>
+          <span>{autoStep ? '자동진행 중' : '자동진행'}</span>
         </button>
-        <button type="button" className="tool-btn" onClick={onCycleSpeed}>
+        <button type="button" id="speedBtn" className="tool" onClick={onCycleSpeed}>
           {speed.toFixed(1)}x
         </button>
         <button
           type="button"
-          className={`tool-btn mobile-only${isZoomed ? ' is-on' : ''}`}
+          className={`tool tool--mobile-zoom${isZoomed ? ' is-on' : ''}`}
           onClick={() => {
             setIsZoomed((z) => {
               if (z && canvasRef.current) {
@@ -709,20 +711,21 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
             });
           }}
         >
-          {isZoomed ? '🔍 맞춤' : '🔍 확대'}
+          {isZoomed ? '화면 맞춤' : '확대 보기'}
         </button>
         <button
           type="button"
-          className={`tool-btn${isFull ? ' is-on' : ''}`}
+          className={`tool tool--expand${isFull ? ' is-on' : ''}`}
           onClick={() => setIsFull((f) => !f)}
           title="전체화면 확대"
+          aria-label="전체화면 전환"
         >
-          {isFull ? '✕' : '⛶'}
+          {isFull ? '닫기' : '전체화면'}
         </button>
       </div>
 
       <div className={`stage__canvas${isZoomed ? ' is-zoomed' : ''}`} ref={canvasRef}>
-        <svg ref={svgRef} viewBox="0 0 820 430" width="820" height="430" role="img" aria-label="인터랙티브 다이어그램" />
+        <svg ref={svgRef} className="stage-svg" viewBox="0 0 820 430" width="820" height="430" role="img" aria-label="인터랙티브 다이어그램" />
       </div>
 
       <div className="stage__legend">

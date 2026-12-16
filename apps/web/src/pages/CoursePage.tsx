@@ -8,6 +8,7 @@ import { EnglishStudio } from '../components/english/EnglishStudio';
 import { RoadmapView } from '../components/roadmap/RoadmapView';
 import { SearchModal } from '../components/layout/SearchModal';
 import { StudyPanel } from '../components/study/StudyPanel';
+import { BookmarkIcon, BrandMark, CheckCircleIcon } from '../components/icons/Icons';
 
 interface CoursePageProps {
   onOpenAuth: () => void;
@@ -255,17 +256,11 @@ export const CoursePage: React.FC<CoursePageProps> = ({ onOpenAuth }) => {
                 goToLesson(0, 0);
               }}
             >
-              <svg className="brand__logo" width="26" height="26" viewBox="0 0 32 32" fill="none">
-                <rect x="2" y="2" width="28" height="28" rx="9" fill={manifest.accent} />
-                <path
-                  d="M16 6.8C16.7 12.1 19.9 15.3 25.2 16C19.9 16.7 16.7 19.9 16 25.2C15.3 19.9 12.1 16.7 6.8 16C12.1 15.3 15.3 12.1 16 6.8Z"
-                  fill="#ffffff"
-                />
-              </svg>
+              <BrandMark className="brand__logo" size={24} />
               <span className="brand__name">
-                Diagram <span>{manifest.shortTitle}</span>
+                {manifest.shortTitle}
               </span>
-              <span className="brand__sub">{allLessons.length}유닛 마스터 코스</span>
+              <span className="brand__sub">{allLessons.length}유닛</span>
             </a>
           </div>
 
@@ -318,7 +313,7 @@ export const CoursePage: React.FC<CoursePageProps> = ({ onOpenAuth }) => {
               title="PC ↔ 모바일 동기화"
             >
               <span className="sync-pill__dot" />
-              <span>{user ? (syncStatus === 'syncing' ? '동기화…' : user.displayName) : '로그인'}</span>
+              <span className="sync-pill__text">{user ? (syncStatus === 'syncing' ? '동기화' : user.displayName) : '로그인'}</span>
             </button>
 
             <button
@@ -462,7 +457,8 @@ export const CoursePage: React.FC<CoursePageProps> = ({ onOpenAuth }) => {
                         )
                       }
                     >
-                      {bookmarked ? '★ 북마크됨' : '☆ 북마크'}
+                      <BookmarkIcon filled={bookmarked} size={13} />
+                      <span>{bookmarked ? '북마크됨' : '북마크'}</span>
                     </button>
                     <button
                       type="button"
@@ -471,7 +467,8 @@ export const CoursePage: React.FC<CoursePageProps> = ({ onOpenAuth }) => {
                         markCompleted(courseId, currentEntry.lesson.id, !completedSet.has(currentEntry.lesson.id))
                       }
                     >
-                      {completedSet.has(currentEntry.lesson.id) ? '✓ 완료됨' : '○ 완료 표시'}
+                      <CheckCircleIcon checked={completedSet.has(currentEntry.lesson.id)} size={13} />
+                      <span>{completedSet.has(currentEntry.lesson.id) ? '완료됨' : '완료 표시'}</span>
                     </button>
                   </div>
                 </div>

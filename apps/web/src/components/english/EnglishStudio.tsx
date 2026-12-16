@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { EnglishStepData, HudChip } from '@diagram-hub/shared';
+import { VolumeIcon } from '../icons/Icons';
 
 interface EnglishStudioProps {
   data: EnglishStepData;
@@ -124,17 +125,18 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({ data, hud = [] }) 
             className={`eng-btn${viewMode === 'roleplay' ? ' is-active' : ''}`}
             onClick={() => setViewMode('roleplay')}
           >
-            🎭 롤플레이 (내 역할: B)
+            롤플레이 (내 역할: B)
           </button>
         </div>
 
         <div className="eng-modes">
           <button type="button" className="eng-btn" onClick={playAllDialogue}>
-            🔊 전체 듣기
+            <VolumeIcon size={13} />
+            <span>전체 듣기</span>
           </button>
           {speakingIdx !== null && (
             <button type="button" className="eng-btn" onClick={stopSpeech}>
-              ⏹ 정지
+              정지
             </button>
           )}
           <button
@@ -150,7 +152,7 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({ data, hud = [] }) 
             className="eng-btn"
             onClick={() => setAccent((a) => (a === 'en-US' ? 'en-GB' : 'en-US'))}
           >
-            {accent === 'en-US' ? '🇺🇸 US' : '🇬🇧 UK'}
+            {accent === 'en-US' ? 'US' : 'UK'}
           </button>
         </div>
       </div>
@@ -178,10 +180,11 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({ data, hud = [] }) 
                   <button
                     type="button"
                     className="eng-btn"
-                    style={{ height: 26, fontSize: 11 }}
+                    style={{ height: 28, fontSize: 11.5 }}
                     onClick={() => playLine(idx, line.en)}
                   >
-                    🔊 듣기
+                    <VolumeIcon size={12} />
+                    <span>듣기</span>
                   </button>
                 </div>
               </div>
@@ -221,7 +224,10 @@ export const EnglishStudio: React.FC<EnglishStudioProps> = ({ data, hud = [] }) 
                     onClick={() => speakText(ex.en)}
                     title="클릭해서 발음 듣기"
                   >
-                    <b>🔊 {ex.en}</b>
+                    <b>
+                      <VolumeIcon size={12} />
+                      <span>{ex.en}</span>
+                    </b>
                     <span>{ex.ko}</span>
                   </div>
                 ))}

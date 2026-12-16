@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { COURSE_CATEGORIES, COURSE_MANIFESTS, getCategoryById, getCourseManifest } from '../courses/registry';
 import { useStudy } from '../context/StudyContext';
+import { BookmarkIcon, BrandMark, CategoryIcon, NoteIcon } from '../components/icons/Icons';
 
 interface HubPageProps {
   onOpenAuth: () => void;
@@ -25,7 +26,7 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
   const noteList = Object.values(syncState.notes).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   return (
-    <div className="window">
+    <div className="window window--hub">
       <header className="topbar">
         <div className="topbar__left">
           <a
@@ -36,24 +37,10 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
               setSelectedCategory('all');
             }}
           >
-            <svg className="brand__logo" width="28" height="28" viewBox="0 0 32 32" fill="none">
-              <defs>
-                <linearGradient id="dhLogoGrad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#4285f4" />
-                  <stop offset="52%" stopColor="#6366f1" />
-                  <stop offset="100%" stopColor="#06b6d4" />
-                </linearGradient>
-              </defs>
-              <rect x="2" y="2" width="28" height="28" rx="9" fill="url(#dhLogoGrad)" />
-              <path
-                d="M16 6.8C16.7 12.1 19.9 15.3 25.2 16C19.9 16.7 16.7 19.9 16 25.2C15.3 19.9 12.1 16.7 6.8 16C12.1 15.3 15.3 12.1 16 6.8Z"
-                fill="#ffffff"
-              />
-            </svg>
+            <BrandMark className="brand__logo" size={26} />
             <span className="brand__name">
               Diagram <span>Hub</span>
             </span>
-            <span className="brand__sub">Personal Mastery Platform</span>
           </a>
         </div>
 
@@ -65,9 +52,11 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
             title="PC ↔ 모바일 진도·북마크·메모 동기화"
           >
             <span className="sync-pill__dot" />
-            <span>
+            <span className="sync-pill__text">
               {user
-                ? `${user.displayName} · ${syncStatus === 'syncing' ? '동기화 중' : '동기화됨'}`
+                ? syncStatus === 'syncing'
+                  ? '동기화 중'
+                  : user.displayName
                 : '동기화 로그인'}
             </span>
           </button>
@@ -80,12 +69,12 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
             onClick={toggleTheme}
           >
             <svg
-              width="17"
-              height="17"
+              width="16"
+              height="16"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="1.9"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
@@ -103,90 +92,72 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
       </header>
 
       <main className="hub-page">
-        <section className="hub-hero">
+        <section className="hub-header">
           <div>
-            <span className="hub-hero__eyebrow">INTERACTIVE VISUAL LEARNING PLATFORM</span>
-            <h1 className="hub-hero__title">
-              복잡한 지식을 <span>움직이는 다이어그램</span>으로 마스터하세요
-            </h1>
-            <p className="hub-hero__desc">
-              퀀트·네트워크·AI Agent·클라우드·영어 회화까지. 내가 공부하는 모든 분야를 카테고리별로 모아두고, PC와 모바일 어디서든 진도·북마크·메모를 이어서 학습할 수 있습니다.
+            <h1 className="hub-header__title">학습 아카이브</h1>
+            <p className="hub-header__desc">
+              퀀트·네트워크·AI Agent·클라우드·영어 회화를 다이어그램과 실습 중심으로 정리한 개인 학습 공간입니다.
             </p>
-            <div className="hub-hero__stats">
-              <div className="hub-stat">
-                <span>전체 코스</span>
-                <b>{COURSE_MANIFESTS.length}개</b>
-              </div>
-              <div className="hub-stat">
-                <span>누적 완주</span>
-                <b>
-                  {totalDoneAll} / {totalUnitsAll} ({overallPct}%)
-                </b>
-              </div>
-              <div className="hub-stat">
-                <span>북마크 · 메모</span>
-                <b>
-                  {syncState.bookmarks.length} · {noteList.length}
-                </b>
-              </div>
-            </div>
           </div>
 
-          <div className="hub-continue">
-            <div className="eyebrow">CONTINUE LEARNING</div>
-            {syncState.lastVisited && lastCourse ? (
-              <>
-                <h2 className="hub-continue__title">{lastCourse.title}</h2>
-                <p className="hub-continue__sub">
-                  최근 학습 위치: 유닛 <b>{syncState.lastVisited.lessonId}</b> (STEP {syncState.lastVisited.stepIdx + 1})
-                </p>
-                <button
-                  type="button"
-                  className="btn-pop"
-                  style={{ width: '100%', justifyContent: 'center' }}
-                  onClick={() =>
-                    navigate(
-                      `/course/${syncState.lastVisited!.courseId}?lesson=${encodeURIComponent(
-                        syncState.lastVisited!.lessonId
-                      )}&step=${syncState.lastVisited!.stepIdx}`
-                    )
-                  }
-                >
-                  <span>이어서 학습하기</span>
-                  <span>→</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <h2 className="hub-continue__title">오늘의 첫 학습을 시작해 보세요</h2>
-                <p className="hub-continue__sub">
-                  퀀트 마스터 34유닛부터 네트워크·AI Agent·영어 회화·클라우드까지 바로 학습할 수 있습니다.
-                </p>
-                <button
-                  type="button"
-                  className="btn-pop"
-                  style={{ width: '100%', justifyContent: 'center' }}
-                  onClick={() => navigate('/course/quant')}
-                >
-                  <span>퀀트 마스터 코스 시작</span>
-                  <span>→</span>
-                </button>
-              </>
-            )}
+          <div className="hub-metrics">
+            <div className="hub-metric">
+              <span>코스</span>
+              <b>{COURSE_MANIFESTS.length}</b>
+            </div>
+            <div className="hub-metric">
+              <span>진도율</span>
+              <b>{overallPct}%</b>
+            </div>
+            <div className="hub-metric">
+              <span>완료 유닛</span>
+              <b>
+                {totalDoneAll}/{totalUnitsAll}
+              </b>
+            </div>
           </div>
         </section>
 
+        {syncState.lastVisited && lastCourse && (
+          <section className="continue-bar" aria-label="최근 학습 이어하기">
+            <div className="continue-bar__info">
+              <div className="continue-bar__label">최근 학습</div>
+              <div className="continue-bar__title">
+                {lastCourse.title}
+                <span>
+                  {syncState.lastVisited.lessonId} · Step {syncState.lastVisited.stepIdx + 1}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn-pop"
+              onClick={() =>
+                navigate(
+                  `/course/${syncState.lastVisited!.courseId}?lesson=${encodeURIComponent(
+                    syncState.lastVisited!.lessonId
+                  )}&step=${syncState.lastVisited!.stepIdx}`
+                )
+              }
+            >
+              <span>이어서 보기</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </section>
+        )}
+
         <div className="cat-bar">
-          <div className="cat-pills" role="tablist" aria-label="코스 카테고리">
+          <div className="cat-tabs" role="tablist" aria-label="코스 카테고리">
             <button
               type="button"
               role="tab"
               aria-selected={selectedCategory === 'all'}
-              className={`cat-pill${selectedCategory === 'all' ? ' is-active' : ''}`}
+              className={`cat-tab${selectedCategory === 'all' ? ' is-active' : ''}`}
               onClick={() => setSelectedCategory('all')}
             >
-              <span>✨ 전체</span>
-              <span className="cat-pill__cnt">{COURSE_MANIFESTS.length}</span>
+              <CategoryIcon id="all" size={14} />
+              <span>전체</span>
+              <span className="cat-tab__cnt">{COURSE_MANIFESTS.length}</span>
             </button>
             {COURSE_CATEGORIES.map((cat) => {
               const cnt = COURSE_MANIFESTS.filter((c) => c.categoryId === cat.id).length;
@@ -196,13 +167,12 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
                   type="button"
                   role="tab"
                   aria-selected={selectedCategory === cat.id}
-                  className={`cat-pill${selectedCategory === cat.id ? ' is-active' : ''}`}
+                  className={`cat-tab${selectedCategory === cat.id ? ' is-active' : ''}`}
                   onClick={() => setSelectedCategory(cat.id)}
                 >
-                  <span>
-                    {cat.icon} {cat.name}
-                  </span>
-                  <span className="cat-pill__cnt">{cnt}</span>
+                  <CategoryIcon id={cat.id} size={14} />
+                  <span>{cat.name}</span>
+                  <span className="cat-tab__cnt">{cnt}</span>
                 </button>
               );
             })}
@@ -222,29 +192,33 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
                 className="course-card"
                 onClick={() => navigate(`/course/${course.id}`)}
               >
-                <span className="course-card__accent" style={{ background: course.accent }} />
                 <div className="course-card__top">
                   <span className="course-card__cat">
-                    {cat?.icon} {cat?.name}
+                    <span className="course-card__dot" style={{ background: course.accent }} />
+                    <span>{cat?.name}</span>
                   </span>
                   <span className="course-card__badge">{course.badge}</span>
                 </div>
-                <h3 className="course-card__title">{course.title}</h3>
+                <h2 className="course-card__title">{course.title}</h2>
                 <p className="course-card__sub">{course.description}</p>
-                <div className="course-card__meta">
-                  <span>
-                    {course.moduleCount}모듈 · {course.unitCount}유닛
-                  </span>
-                  <span>
-                    {doneCount}/{course.unitCount} 완료 ({pct}%)
-                  </span>
-                </div>
-                <div className="bar">
-                  <span style={{ width: `${pct}%`, background: course.accent }} />
+                <div className="course-card__progress">
+                  <div className="course-card__meta">
+                    <span>
+                      {course.moduleCount}모듈 · {course.unitCount}유닛
+                    </span>
+                    <span>
+                      {doneCount}/{course.unitCount} ({pct}%)
+                    </span>
+                  </div>
+                  <div className="course-card__bar">
+                    <span style={{ width: `${pct}%`, background: course.accent }} />
+                  </div>
                 </div>
                 <div className="course-card__foot">
-                  <span>{course.mode === 'english' ? 'TTS 스튜디오 열기' : '다이어그램 코스 열기'}</span>
-                  <span>→</span>
+                  <span>{course.mode === 'english' ? '회화 스튜디오 열기' : '코스 들어가기'}</span>
+                  <span className="course-card__arrow" aria-hidden="true">
+                    →
+                  </span>
                 </div>
               </button>
             );
@@ -254,12 +228,15 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
         <section className="hub-lower">
           <div className="hub-box">
             <div className="hub-box__head">
-              <h3>📌 내 북마크 ({syncState.bookmarks.length})</h3>
-              <span className="eyebrow">QUICK JUMP</span>
+              <h3>
+                <BookmarkIcon size={14} />
+                <span>북마크</span>
+              </h3>
+              <span className="eyebrow">{syncState.bookmarks.length}</span>
             </div>
             {syncState.bookmarks.length === 0 ? (
               <div className="hub-empty">
-                레슨 상단의 <b>★ 북마크</b>를 누르면 중요 스텝이 여기에 모여 어느 기기에서든 바로 열 수 있습니다.
+                레슨 상단에서 북마크한 스텝이 여기에 정리됩니다.
               </div>
             ) : (
               <ul className="hub-list">
@@ -279,10 +256,10 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
                         <div>
                           <b>{bm.title}</b>
                           <small>
-                            {cm?.title || bm.courseId} · STEP {bm.stepIdx + 1}
+                            {cm?.title || bm.courseId} · Step {bm.stepIdx + 1}
                           </small>
                         </div>
-                        <span>→</span>
+                        <span aria-hidden="true">→</span>
                       </button>
                     </li>
                   );
@@ -293,12 +270,15 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
 
           <div className="hub-box">
             <div className="hub-box__head">
-              <h3>📝 최근 학습 메모 ({noteList.length})</h3>
-              <span className="eyebrow">SYNCED NOTES</span>
+              <h3>
+                <NoteIcon size={14} />
+                <span>최근 메모</span>
+              </h3>
+              <span className="eyebrow">{noteList.length}</span>
             </div>
             {noteList.length === 0 ? (
               <div className="hub-empty">
-                각 레슨 우측의 <b>내 학습 메모</b>에 정리한 내용이 여기에 표시되며 로그인 시 자동 동기화됩니다.
+                각 레슨에 남긴 개인 메모가 여기에 표시되며 로그인 시 기기 간 동기화됩니다.
               </div>
             ) : (
               <ul className="hub-list">
@@ -318,10 +298,10 @@ export const HubPage: React.FC<HubPageProps> = ({ onOpenAuth }) => {
                             {note.content}
                           </b>
                           <small>
-                            {cm?.title || note.courseId} · 유닛 {note.lessonId}
+                            {cm?.title || note.courseId} · {note.lessonId}
                           </small>
                         </div>
-                        <span>→</span>
+                        <span aria-hidden="true">→</span>
                       </button>
                     </li>
                   );

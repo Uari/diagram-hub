@@ -104,7 +104,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // ignore
     }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#070b14' : '#f4f7fc');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f1012' : '#f6f6f3');
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
