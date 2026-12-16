@@ -1,0 +1,38 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: diagram-hub-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATA_DIR: /data
+      AUTH_SECRET: ${AUTH_SECRET}
+      ALLOW_REGISTER: ${ALLOW_REGISTER:-true}
+      COOKIE_SECURE: "true"
+    volumes:
+      - study_data:/data
+    networks:
+      - internal
+
+  diagram:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: diagram-hub-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    networks:
+      - internal
+      - proxy
+
+volumes:
+  study_data:
+
+networks:
+  internal:
+  proxy:
+    external: true

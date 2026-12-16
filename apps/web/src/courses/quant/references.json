@@ -1,0 +1,173 @@
+[
+  {
+    "cat": "기초/포트폴리오",
+    "stage": "Stage 1",
+    "year": "1952",
+    "authors": "Harry Markowitz",
+    "title": "Portfolio Selection",
+    "venue": "The Journal of Finance, Vol. 7, No. 1, pp. 77–91",
+    "note": "현대 포트폴리오 이론(MPT)의 출발점. 분산투자가 수익 희생 없이 위험을 낮추는 수학적 증명."
+  },
+  {
+    "cat": "과적합/리스크",
+    "stage": "Stage 5",
+    "year": "1956",
+    "authors": "John L. Kelly Jr.",
+    "title": "A New Interpretation of Information Rate",
+    "venue": "The Bell System Technical Journal, Vol. 35, No. 4",
+    "note": "장기 복리 성장률을 극대화하는 베팅 비중 공식(켈리 공식) 제시."
+  },
+  {
+    "cat": "주식 팩터",
+    "stage": "Stage 4-A",
+    "year": "1989",
+    "authors": "Victor L. Bernard & Jacob K. Thomas",
+    "title": "Post-Earnings-Announcement Drift: Delayed Price Response or Risk Premium",
+    "venue": "Journal of Accounting Research",
+    "note": "어닝 서프라이즈 발표 후 주가가 수 주~수 개월 지연 반영되는 PEAD 현상 실증."
+  },
+  {
+    "cat": "주식 팩터",
+    "stage": "Stage 4-A",
+    "year": "1993",
+    "authors": "Eugene F. Fama & Kenneth R. French",
+    "title": "Common Risk Factors in the Returns on Stocks and Bonds",
+    "venue": "Journal of Financial Economics",
+    "note": "시장(MKT)·소형주(SMB)·가치주(HML) 3팩터 모델로 팩터 투자의 시대를 연 기념비적 논문."
+  },
+  {
+    "cat": "주식 팩터",
+    "stage": "Stage 4-A",
+    "year": "1993",
+    "authors": "Narasimhan Jegadeesh & Sheridan Titman",
+    "title": "Returns to Buying Winners and Selling Losers",
+    "venue": "The Journal of Finance",
+    "note": "최근 3~12개월 승자 주식이 향후에도 초과수익을 내는 주식 상대 모멘텀 효과 발견."
+  },
+  {
+    "cat": "기초/포트폴리오",
+    "stage": "Stage 3",
+    "year": "2000/2001",
+    "authors": "Robert Almgren & Neil Chriss",
+    "title": "Optimal Execution of Portfolio Transactions",
+    "venue": "Journal of Risk, Vol. 3, No. 2, pp. 5–39",
+    "note": "주문 규모와 변동성에 따른 시장충격(Market Impact)과 최적 분할 체결 모델."
+  },
+  {
+    "cat": "단기/차익/코인",
+    "stage": "Stage 4-B",
+    "year": "2006",
+    "authors": "Evan Gatev, William N. Goetzmann, & K. Geert Rouwenhorst",
+    "title": "Pairs Trading: Performance of a Relative-Value Arbitrage Rule",
+    "venue": "The Review of Financial Studies, Vol. 19, No. 3",
+    "note": "두 유사 종목 가격 괴리에 베팅하는 통계적 차익거래(페어트레이딩)의 대표 실증 연구."
+  },
+  {
+    "cat": "자산배분",
+    "stage": "Stage 4-A",
+    "year": "2007",
+    "authors": "Mebane T. Faber",
+    "title": "A Quantitative Approach to Tactical Asset Allocation",
+    "venue": "The Journal of Wealth Management, Vol. 9, No. 4",
+    "note": "10개월 이동평균선 기반 동적 자산배분으로 대폭락장 MDD를 절반 이하로 줄이는 단순 규칙 검증."
+  },
+  {
+    "cat": "자산배분",
+    "stage": "Stage 4-A",
+    "year": "2010",
+    "authors": "Sébastien Maillard, Thierry Roncalli, & Jérôme Teïletche",
+    "title": "The Properties of Equally Weighted Risk Contribution Portfolios",
+    "venue": "The Journal of Portfolio Management, Vol. 36, No. 4",
+    "note": "자본이 아닌 위험 기여도를 균등하게 맞추는 리스크 패리티(ERC)의 수학적 성질 규명."
+  },
+  {
+    "cat": "단기/차익/코인",
+    "stage": "Stage 4-B",
+    "year": "2012",
+    "authors": "Tobias J. Moskowitz, Yao Hua Ooi, & Lasse Heje Pedersen",
+    "title": "Time Series Momentum",
+    "venue": "Journal of Financial Economics, Vol. 104, No. 2",
+    "note": "전 세계 58개 선물 자산에서 자기 과거 수익률 기반 추세추종(TSMOM)의 일관된 성과 입증."
+  },
+  {
+    "cat": "주식 팩터",
+    "stage": "Stage 4-A",
+    "year": "2013",
+    "authors": "Robert Novy-Marx",
+    "title": "The Other Side of Value: The Gross Profitability Premium",
+    "venue": "Journal of Financial Economics, Vol. 108, No. 1",
+    "note": "매출총이익률(GP/A) 기반 퀄리티 팩터가 가치 함정을 제거하고 초과수익을 높임을 입증."
+  },
+  {
+    "cat": "주식 팩터",
+    "stage": "Stage 4-A",
+    "year": "2013",
+    "authors": "Clifford S. Asness, Tobias J. Moskowitz, & Lasse Heje Pedersen",
+    "title": "Value and Momentum Everywhere",
+    "venue": "The Journal of Finance, Vol. 68, No. 3",
+    "note": "전 세계 주식·채권·통화·원자재 전반에서 가치+모멘텀의 음의 상관 시너지 증명."
+  },
+  {
+    "cat": "주식 팩터",
+    "stage": "Stage 4-A",
+    "year": "2014",
+    "authors": "Andrea Frazzini & Lasse H. Pedersen",
+    "title": "Betting Against Beta",
+    "venue": "Journal of Financial Economics, Vol. 111, No. 1",
+    "note": "저베타·저변동성 자산이 위험 대비 초과수익을 내는 저변동성 이상현상(BAB) 입증."
+  },
+  {
+    "cat": "과적합/리스크",
+    "stage": "Stage 5",
+    "year": "2014",
+    "authors": "David H. Bailey, Jonathan M. Borwein, Marcos López de Prado, & Qiji Jim Zhu",
+    "title": "Pseudo-Mathematics and Financial Charlatanism: The Effects of Backtest Overfitting",
+    "venue": "Notices of the AMS, Vol. 61, No. 5",
+    "note": "백테스트 과적합이 실전(Out-of-Sample) 붕괴로 이어지는 과정을 수학적으로 경고."
+  },
+  {
+    "cat": "과적합/리스크",
+    "stage": "Stage 5",
+    "year": "2014",
+    "authors": "David H. Bailey & Marcos López de Prado",
+    "title": "The Deflated Sharpe Ratio",
+    "venue": "The Journal of Portfolio Management, Vol. 40, No. 5",
+    "note": "실험 횟수(선택 편향)와 비정규성을 보정해 진짜 샤프지수를 계산하는 DSR 제안."
+  },
+  {
+    "cat": "과적합/리스크",
+    "stage": "Stage 5",
+    "year": "2016",
+    "authors": "Campbell R. Harvey, Yan Liu, & Heqing Zhu",
+    "title": "... and the Cross-Section of Expected Returns",
+    "venue": "The Review of Financial Studies, Vol. 29, No. 1",
+    "note": "수백 개 가짜 팩터(p-hacking)를 걸러내기 위해 더 엄격한 통계 기준(t > 3.0) 필요성 제시."
+  },
+  {
+    "cat": "단기/차익/코인",
+    "stage": "Stage 4-A",
+    "year": "2022",
+    "authors": "Yukun Liu, Aleh Tsyvinski, & Xi Wu",
+    "title": "Common Risk Factors in Cryptocurrency",
+    "venue": "The Journal of Finance, Vol. 77, No. 2",
+    "note": "암호화폐 수익률이 시장·규모·단기 모멘텀(1~4주) 3팩터로 설명됨을 최상위 학술지에서 입증."
+  },
+  {
+    "cat": "단기/차익/코인",
+    "stage": "Stage 4-A",
+    "year": "2022",
+    "authors": "Songrun He, Asaf Manela, Omri Ross, & Victor von Wachter",
+    "title": "Fundamentals of Perpetual Futures",
+    "venue": "arXiv:2212.06888 / SSRN 4301150",
+    "note": "암호화폐 무기한선물의 펀딩비 메커니즘과 현물-선물 무차익(Cash & Carry) 원리 분석."
+  },
+  {
+    "cat": "국내/입문 도서",
+    "stage": "전 단계",
+    "year": "2014~2023",
+    "authors": "강환국(2017) · 이현열(2023) · Ernest Chan(2021) · Robert Carver(2015) · Gary Antonacci(2014) · López de Prado(2018)",
+    "title": "검증된 퀀트 필독 도서 6선 & 국내 학술지(재무연구 · 재무관리연구)",
+    "venue": "국내·해외 실무 표준서 및 한국재무학회·한국재무관리학회",
+    "note": "입문(강환국·이현열·Chan) → 실전 자금관리(Carver·Antonacci) → 고급 ML 검증(López de Prado) 순서 추천."
+  }
+]

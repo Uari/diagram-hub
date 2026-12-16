@@ -1,0 +1,15 @@
+{
+  "name": "diagram-hub",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm -w @diagram-hub/api run dev",
+    "dev:web": "npm -w @diagram-hub/web run dev",
+    "build": "npm -w @diagram-hub/shared run build && npm -w @diagram-hub/api run build && npm -w @diagram-hub/web run build",
+    "typecheck": "npm -w @diagram-hub/shared run typecheck && npm -w @diagram-hub/api run typecheck && npm -w @diagram-hub/web run typecheck"
+  }
+}
