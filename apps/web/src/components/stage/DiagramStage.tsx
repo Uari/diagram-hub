@@ -56,10 +56,6 @@ function svgEl(tag: string, attrs: Record<string, string | number> = {}) {
   return node;
 }
 
-/**
- * Shrinks font size smoothly (down to minSize) and truncates with ellipsis only if still wider than maxWidth.
- * Requires textEl to already be appended to the live SVG DOM so getComputedTextLength() is accurate.
- */
 function fitSvgText(
   textEl: SVGTextElement,
   maxWidth: number,
@@ -73,14 +69,12 @@ function fitSvgText(
     let len = textEl.getComputedTextLength();
     if (len <= maxWidth) return;
 
-    // Proportional scale down to minSize
     const target = Math.max(minSize, (baseSize * maxWidth) / len);
     size = Number(target.toFixed(2));
     textEl.style.fontSize = `${size}px`;
     len = textEl.getComputedTextLength();
     if (len <= maxWidth) return;
 
-    // Last resort: trim cleanly with ellipsis so it never clips harshly mid-glyph
     const raw = textEl.textContent || '';
     let lo = 1;
     let hi = raw.length;
@@ -92,7 +86,7 @@ function fitSvgText(
     }
     textEl.textContent = `${raw.slice(0, Math.max(1, lo))}…`;
   } catch {
-    // Fallback if browser cannot measure offscreen SVG text
+    // ignore measurement failures
   }
 }
 
@@ -116,6 +110,121 @@ interface DiagramStageProps {
   onCycleSpeed: () => void;
 }
 
+/** Mobile-native vertical flow diagram renderer (zero horizontal overflow, 100% readable) */
+const MobileDiagramFlow: React.FC<{ diagram?: DiagramSpec }> = ({ diagram }) => {
+  if (!diagram) return null;
+  const nodes = diagram.nodes || [];
+  const banners = diagram.banners || [];
+  const wires = diagram.wires || [];
+
+  return (
+    <div className="mflow">
+      {banners.map((b, i) => (
+        <div key={`b-${i}`} className={`mflow__banner mflow__banner--${b.tone}`}>
+          <span>{b.label}</span>
+        </div>
+      ))}
+
+      {nodes.map((n, idx) => {
+        const accent = TONE_ACCENT[n.tone] || '#3b82f6';
+        const wire = wires[idx];
+        return (
+          <React.Fragment key={n.id || idx}>
+            <article
+              className={`mflow__card${n.faded ? ' is-faded' : ''}${n.tone === 'red' ? ' is-red' : ''}`}
+              style={{ borderTopColor: accent }}
+            >
+              <div className="mflow__head">
+                <div className="mflow__titles">
+                  <h4 className="mflow__title">{n.title}</h4>
+                  {n.sub && <p className="mflow__sub">{n.sub}</p>}
+                </div>
+                {n.badge && (
+                  <span className={`chapter chapter--${n.badgeTone || 'blue'}`}>{n.badge}</span>
+                )}
+              </div>
+
+              {n.lines && n.lines.length > 0 && (
+                <ul className="mflow__lines">
+                  {n.lines.map((line, lIdx) => (
+                    <li key={lIdx}>{line.replace(/^[•·\-]\s*/, '')}</li>
+                  ))}
+                </ul>
+              )}
+
+              {n.chart?.type === 'bars' && (
+                <div className="mflow__bars">
+                  {n.chart.items.map((it, bIdx) => (
+                    <div key={bIdx} className="mflow__bar-row">
+                      <div className="mflow__bar-meta">
+                        <span>{it.label}</span>
+                        <b>{it.value}%</b>
+                      </div>
+                      <div className="mflow__bar-track">
+                        <span
+                          style={{
+                            width: `${Math.min(100, Math.max(4, it.value))}%`,
+                            background: it.color
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {n.chart?.type === 'equity' && (
+                <div className="mflow__spark">
+                  <svg viewBox="0 0 260 88" preserveAspectRatio="none" className="mflow__spark-svg">
+                    {n.chart.series.map((s, sIdx) => {
+                      const d = s.points
+                        .map((v, pIdx) => {
+                          const px = 8 + (pIdx / Math.max(1, s.points.length - 1)) * 244;
+                          const py = 10 + ((100 - v) / 100) * 68;
+                          return `${pIdx === 0 ? 'M' : 'L'} ${px.toFixed(1)} ${py.toFixed(1)}`;
+                        })
+                        .join(' ');
+                      return (
+                        <path
+                          key={sIdx}
+                          d={d}
+                          fill="none"
+                          stroke={s.color}
+                          strokeWidth={s.dashed ? 1.8 : 2.5}
+                          strokeDasharray={s.dashed ? '4 4' : undefined}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      );
+                    })}
+                  </svg>
+                  <div className="mflow__spark-legend">
+                    {n.chart.series.map((s, sIdx) => (
+                      <span key={sIdx}>
+                        <i style={{ background: s.color }} />
+                        {s.label}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </article>
+
+            {idx < nodes.length - 1 && (
+              <div className={`mflow__conn${wire?.style ? ` mflow__conn--${wire.style}` : ''}`}>
+                <span className="mflow__arrow" aria-hidden="true">
+                  ↓
+                </span>
+                {wire?.label && <span className="mflow__conn-label">{wire.label}</span>}
+              </div>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+};
+
 export const DiagramStage: React.FC<DiagramStageProps> = ({
   diagram,
   hud = [],
@@ -131,6 +240,23 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
   const [isZoomed, setIsZoomed] = useState(false);
   const [isFull, setIsFull] = useState(false);
   const [fontsLoaded, setFontsLoaded] = useState(0);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 680px)').matches : false
+  );
+  const [mobileMode, setMobileMode] = useState<'flow' | 'svg'>('flow');
+
+  const animRef = useRef(animRunning);
+  const speedRef = useRef(speed);
+  animRef.current = animRunning;
+  speedRef.current = speed;
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 680px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -141,11 +267,6 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
       active = false;
     };
   }, []);
-
-  const animRef = useRef(animRunning);
-  const speedRef = useRef(speed);
-  animRef.current = animRunning;
-  speedRef.current = speed;
 
   useEffect(() => {
     document.body.classList.toggle('has-full', isFull);
@@ -162,7 +283,10 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [isFull]);
 
+  const showMobileFlow = isMobile && mobileMode === 'flow' && !isFull;
+
   useEffect(() => {
+    if (showMobileFlow) return;
     const svg = svgRef.current;
     if (!svg) return;
     svg.innerHTML = '';
@@ -236,7 +360,7 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
     svg.appendChild(gWireLabels);
     svg.appendChild(gFx);
 
-    // 1. Banners / Walls (measure exact label width so Korean text never overflows pill!)
+    // 1. Banners / Walls
     (diagram.banners || []).forEach((b) => {
       if (b.type === 'wall') {
         const color = b.tone === 'red' ? 'var(--red)' : 'var(--green-3)';
@@ -251,9 +375,10 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
             'stroke-dasharray': '7 5'
           })
         );
+        const pillY = Math.max(4, b.y1 - 14);
         const pillRect = svgEl('rect', {
           x: b.x - 90,
-          y: Math.max(4, b.y1 - 14),
+          y: pillY,
           width: 180,
           height: 22,
           rx: 11,
@@ -263,7 +388,6 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
         });
         gBanners.appendChild(pillRect);
 
-        const pillY = Math.max(4, b.y1 - 14);
         const txt = svgEl('text', {
           x: b.x,
           y: pillY + 14.5,
@@ -287,7 +411,7 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
       }
     });
 
-    // 2. Wires (render lines underneath nodes, wire labels above wires with exact measured pill width)
+    // 2. Wires
     const wireMap: Record<string, SVGPathElement> = {};
     (diagram.wires || []).forEach((w) => {
       const style = w.style || 'normal';
@@ -350,7 +474,7 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
       }
     });
 
-    // 3. Nodes (Strict clipPath + exact text auto-fit + safe badge positioning + adaptive bullet spacing)
+    // 3. Nodes
     (diagram.nodes || []).forEach((n, nodeIdx) => {
       const accent = TONE_ACCENT[n.tone] || '#3b82f6';
       const clipId = `node-clip-${nodeIdx}`;
@@ -390,7 +514,6 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
       if (n.faded) bodyAttrs['stroke-dasharray'] = '5 4';
       grp.appendChild(svgEl('rect', bodyAttrs));
 
-      // Clipped interior group so nothing can ever bleed outside the card border
       const inner = svgEl('g', { 'clip-path': `url(#${clipId})` });
       grp.appendChild(inner);
 
@@ -425,9 +548,6 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
         })
       );
 
-      // Badge pill in top-right (rendered on outer grp so it sits crisply on top edge,
-      // and we compute its exact width to reserve clearance if needed)
-      let badgeReserveW = 0;
       if (n.badge) {
         const bs = BADGE_STYLE[n.badgeTone || 'blue'] || BADGE_STYLE.blue;
         const badgeRect = svgEl('rect', {
@@ -460,15 +580,13 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
           badgeRect.setAttribute('width', bw.toFixed(1));
           bt.setAttribute('x', (bx + bw / 2).toFixed(1));
           fitSvgText(bt, bw - 8, 9.2, 7.8);
-          badgeReserveW = 0; // badge sits on top edge (y-11..y+8), title sits at y+23 so no overlap!
         } catch {
-          badgeReserveW = 0;
+          // ignore
         }
       }
 
-      // Title & subtitle with exact width auto-fit
       const padX = 11;
-      const availW = n.w - padX * 2 - badgeReserveW;
+      const availW = n.w - padX * 2;
 
       const titleEl = svgEl('text', { x: n.x + padX, y: n.y + 23, class: 'svg-title' }) as SVGTextElement;
       titleEl.textContent = n.title;
@@ -479,10 +597,9 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
         const subEl = svgEl('text', { x: n.x + padX, y: n.y + 39, class: 'svg-sub' }) as SVGTextElement;
         subEl.textContent = n.sub;
         inner.appendChild(subEl);
-        fitSvgText(subEl, n.w - padX * 2, 10.3, 8.6);
+        fitSvgText(subEl, availW, 10.3, 8.6);
       }
 
-      // Bullet lines with adaptive vertical spacing & exact width auto-fit
       const lines = n.lines || [];
       let contentY = n.y + headerH + 17;
       if (lines.length > 0) {
@@ -502,12 +619,11 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
           }) as SVGTextElement;
           t.textContent = line;
           inner.appendChild(t);
-          fitSvgText(t, n.w - padX * 2, baseLineFont, 8.6);
+          fitSvgText(t, availW, baseLineFont, 8.6);
           contentY = ly + 8;
         });
       }
 
-      // Embedded Mini Chart (Equity Line or Bar Chart)
       if (n.chart) {
         const cx = n.x + 12;
         const cy = Math.max(contentY + 2, n.y + headerH + 10);
@@ -791,7 +907,7 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
     rafId = requestAnimationFrame(tick);
 
     return () => cancelAnimationFrame(rafId);
-  }, [diagram, fontsLoaded]);
+  }, [diagram, fontsLoaded, showMobileFlow]);
 
   return (
     <section className={`card stage${isFull ? ' is-full' : ''}`} aria-label="움직이는 다이어그램 무대">
@@ -806,40 +922,67 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
         </div>
 
         <div className="stage__tools">
-          <button
-            type="button"
-            id="playPauseBtn"
-            className={`tool${!animRunning ? ' is-on' : ''}`}
-            onClick={() => setAnimRunning((v) => !v)}
-          >
-            <span>{animRunning ? '일시정지' : '재생'}</span>
-          </button>
-          <button
-            type="button"
-            id="autoStepBtn"
-            className={`tool${autoStep ? ' is-on' : ''}`}
-            onClick={onToggleAutoStep}
-          >
-            <span>{autoStep ? '자동진행 중' : '자동진행'}</span>
-          </button>
-          <button type="button" id="speedBtn" className="tool" onClick={onCycleSpeed}>
-            {speed.toFixed(1)}x
-          </button>
-          <button
-            type="button"
-            className={`tool tool--mobile-zoom${isZoomed ? ' is-on' : ''}`}
-            onClick={() => {
-              setIsZoomed((z) => {
-                if (z && canvasRef.current) {
-                  canvasRef.current.scrollLeft = 0;
-                  canvasRef.current.scrollTop = 0;
-                }
-                return !z;
-              });
-            }}
-          >
-            {isZoomed ? '화면 맞춤' : '확대 보기'}
-          </button>
+          {isMobile && !isFull && (
+            <div className="mflow-switch" role="group" aria-label="모바일 보기 모드">
+              <button
+                type="button"
+                className={`tool${mobileMode === 'flow' ? ' is-on' : ''}`}
+                onClick={() => {
+                  setMobileMode('flow');
+                  setIsZoomed(false);
+                }}
+              >
+                카드 보기
+              </button>
+              <button
+                type="button"
+                className={`tool${mobileMode === 'svg' ? ' is-on' : ''}`}
+                onClick={() => setMobileMode('svg')}
+              >
+                도식 보기
+              </button>
+            </div>
+          )}
+
+          {!showMobileFlow && (
+            <>
+              <button
+                type="button"
+                id="playPauseBtn"
+                className={`tool${!animRunning ? ' is-on' : ''}`}
+                onClick={() => setAnimRunning((v) => !v)}
+              >
+                <span>{animRunning ? '일시정지' : '재생'}</span>
+              </button>
+              <button
+                type="button"
+                id="autoStepBtn"
+                className={`tool${autoStep ? ' is-on' : ''}`}
+                onClick={onToggleAutoStep}
+              >
+                <span>{autoStep ? '자동진행 중' : '자동진행'}</span>
+              </button>
+              <button type="button" id="speedBtn" className="tool" onClick={onCycleSpeed}>
+                {speed.toFixed(1)}x
+              </button>
+              <button
+                type="button"
+                className={`tool tool--mobile-zoom${isZoomed ? ' is-on' : ''}`}
+                onClick={() => {
+                  setIsZoomed((z) => {
+                    if (z && canvasRef.current) {
+                      canvasRef.current.scrollLeft = 0;
+                      canvasRef.current.scrollTop = 0;
+                    }
+                    return !z;
+                  });
+                }}
+              >
+                {isZoomed ? '화면 맞춤' : '확대 패닝'}
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             className={`tool tool--expand${isFull ? ' is-on' : ''}`}
@@ -852,18 +995,24 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
         </div>
       </div>
 
-      <div className={`stage__canvas${isZoomed ? ' is-zoomed' : ''}`} ref={canvasRef}>
-        <svg
-          ref={svgRef}
-          className="stage-svg"
-          viewBox="-10 -12 840 454"
-          preserveAspectRatio="xMidYMid meet"
-          role="img"
-          aria-label="인터랙티브 다이어그램"
-        />
-      </div>
+      {showMobileFlow ? (
+        <div className="stage__mflow">
+          <MobileDiagramFlow diagram={diagram} />
+        </div>
+      ) : (
+        <div className={`stage__canvas${isZoomed ? ' is-zoomed' : ''}`} ref={canvasRef}>
+          <svg
+            ref={svgRef}
+            className="stage-svg"
+            viewBox="-10 -12 840 454"
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-label="인터랙티브 다이어그램"
+          />
+        </div>
+      )}
 
-      {legend.length > 0 && (
+      {legend.length > 0 && !showMobileFlow && (
         <div className="stage__legend">
           {legend.map((l, idx) => (
             <span key={`${l.kind}-${idx}`}>
