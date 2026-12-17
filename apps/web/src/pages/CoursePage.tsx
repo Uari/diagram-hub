@@ -573,6 +573,30 @@ export const CoursePage: React.FC<CoursePageProps> = ({ onOpenAuth }) => {
                     </div>
                   )}
 
+                  {currentStep.glossary && currentStep.glossary.length > 0 && (
+                    <div className="glossary-box">
+                      <div className="eyebrow">어려운 용어 개념정리</div>
+                      <dl className="glossary-list">
+                        {currentStep.glossary.map((g, idx) => (
+                          <div key={idx} className="glossary-item">
+                            <dt className="glossary-term">{g.term}</dt>
+                            <dd className="glossary-easy">{g.easy}</dd>
+                            {g.analogy && (
+                              <dd className="glossary-meta">
+                                <b>비유</b> {g.analogy}
+                              </dd>
+                            )}
+                            {g.examTip && (
+                              <dd className="glossary-meta glossary-meta--tip">
+                                <b>핵심</b> {g.examTip}
+                              </dd>
+                            )}
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
+
                   {currentStep.changes && currentStep.changes.length > 0 && (
                     <div className="changes">
                       <div className="eyebrow">이 단계의 핵심 변화</div>

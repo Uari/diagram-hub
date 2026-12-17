@@ -78,6 +78,22 @@ export const CategoryIcon: React.FC<{ id: string; size?: number }> = ({ id, size
           <path d="M8 9h8M8 13h5" />
         </svg>
       );
+    case 'data':
+      return (
+        <svg {...common}>
+          <path d="M4 20h16" />
+          <rect x="6" y="11" width="3" height="6" rx="0.8" />
+          <rect x="11" y="7" width="3" height="10" rx="0.8" />
+          <rect x="16" y="4" width="3" height="13" rx="0.8" />
+        </svg>
+      );
+    case 'cert':
+      return (
+        <svg {...common}>
+          <path d="M12 3l7 3v5c0 4.6-2.9 8.2-7 10-4.1-1.8-7-5.4-7-10V6l7-3z" />
+          <path d="M9.5 12.2l1.8 1.8 3.6-4" />
+        </svg>
+      );
     default:
       return (
         <svg {...common}>

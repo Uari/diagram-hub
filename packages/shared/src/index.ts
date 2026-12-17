@@ -141,6 +141,13 @@ export interface StepChange {
   text: string;
 }
 
+export interface GlossaryTerm {
+  term: string;
+  easy: string;
+  analogy?: string;
+  examTip?: string;
+}
+
 export interface LessonStep {
   short: string;
   badge?: string;
@@ -148,6 +155,7 @@ export interface LessonStep {
   title: string;
   body: string;
   callout?: StepCallout;
+  glossary?: GlossaryTerm[];
   changes?: StepChange[];
   paper?: string;
   hud?: HudChip[];

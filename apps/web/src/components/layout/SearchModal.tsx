@@ -63,7 +63,8 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       }
       if (term) {
         lesson.steps.forEach((st, stepIdx) => {
-          const stBlob = `${st.short} ${st.title} ${st.body} ${st.paper || ''}`.toLowerCase();
+          const glossText = (st.glossary || []).map((g) => `${g.term} ${g.easy} ${g.examTip || ''}`).join(' ');
+          const stBlob = `${st.short} ${st.title} ${st.body} ${st.paper || ''} ${glossText}`.toLowerCase();
           if (stBlob.includes(term)) {
             result.push({
               title: `${st.short} — ${st.title}`,

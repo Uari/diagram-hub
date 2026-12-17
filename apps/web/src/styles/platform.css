@@ -780,6 +780,59 @@ body:has(.window--hub) {
   color: var(--ink);
 }
 
+/* Glossary — Beginner Term Explainer inside Guide Rail */
+.glossary-box {
+  margin-top: 14px;
+  padding: 12px 13px;
+  border-radius: 10px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+}
+.glossary-list {
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.glossary-item {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+}
+.glossary-term {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.glossary-easy {
+  margin: 3px 0 0;
+  font-size: 12.2px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.glossary-meta {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.glossary-meta b {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--bg-2);
+  color: var(--ink-2);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.glossary-meta--tip b {
+  background: var(--blue-tile);
+  color: var(--blue-ink);
+}
+
 .note-card {
   padding: 14px 16px;
 }

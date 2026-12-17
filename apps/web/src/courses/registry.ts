@@ -36,6 +36,20 @@ export const COURSE_CATEGORIES: CourseCategory[] = [
     description: '원어민 TTS 발음, 핵심 패턴, 상황별 롤플레이 퀴즈',
     icon: '🗣️',
     accent: '#ea580c'
+  },
+  {
+    id: 'data',
+    name: '데이터 · 분석',
+    description: '지표 설계, SQL/Python, 통계·A/B 테스트, 인과추론, BI',
+    icon: '📊',
+    accent: '#0284c7'
+  },
+  {
+    id: 'cert',
+    name: '자격증 · 마스터',
+    description: '빅데이터분석기사 · SQLP · DAP · ADP · 정보관리기술사',
+    icon: '🛡️',
+    accent: '#0f766e'
   }
 ];
 
@@ -119,6 +133,54 @@ export const COURSE_MANIFESTS: CourseManifest[] = [
     searchPlaceholder: 'VPC, Zero Trust, Docker, Kubernetes, HPA, Terraform, Canary, SRE…',
     moduleCount: 8,
     unitCount: 32
+  },
+  {
+    id: 'data-analyst',
+    categoryId: 'data',
+    title: '데이터 분석가 마스터 코스',
+    shortTitle: 'Data Analyst',
+    subtitle: '지표 설계·SQL/Python·A/B 테스트부터 인과추론·DW/BI 심화까지 40유닛 완결 코스',
+    description: 'AARRR·퍼널·코호트·LTV/CAC, 분석 SQL 윈도우, Pandas EDA, 실무 통계, 온라인 A/B 테스트(SRM·CUPED), 인과추론(PSM·DiD·RDD), 예측 모델링, Kimball DW·스토리텔링, 도메인 케이스까지 40유닛(용어 사전 175개)과 3종 실험실을 담았습니다.',
+    badge: '40유닛 심화',
+    accent: '#0284c7',
+    mode: 'diagram',
+    labLabel: '데이터 분석 실험실',
+    roadmapLabel: '로드맵 & 문헌',
+    searchPlaceholder: 'AARRR, 코호트, 윈도우함수, p-value, SRM, CUPED, 이중차분법, 심슨의 역설…',
+    moduleCount: 10,
+    unitCount: 40
+  },
+  {
+    id: 'bigdata-engineer',
+    categoryId: 'cert',
+    title: '빅데이터분석기사 마스터 코스',
+    shortTitle: '빅데이터분석기사',
+    subtitle: '필기 4과목 + 실기 작업형 1·2·3유형(Pandas·Scikit-learn·SciPy) 32유닛 완결',
+    description: 'K-DATA 공식 출제기준에 맞춰 필기 4과목(기획·탐색·모델링·결과해석)과 실기 CBT 1유형(전처리 30점)·2유형(ML 예측 40점)·3유형(통계검정 30점) 실전 파이썬 코드와 용어 사전 137개, 3종 실험실을 담았습니다.',
+    badge: '32유닛 완결',
+    accent: '#0f766e',
+    mode: 'diagram',
+    labLabel: '빅분기 실험실',
+    roadmapLabel: '출제범위 & 가이드',
+    searchPlaceholder: 'CRISP-DM, IQR, SMOTE, 혼동행렬, ROC-AUC, 작업형 1유형, t-검정, 오즈비…',
+    moduleCount: 8,
+    unitCount: 32
+  },
+  {
+    id: 'sqlp',
+    categoryId: 'cert',
+    title: 'SQLP (SQL 전문가) 마스터 코스',
+    shortTitle: 'SQLP Master',
+    subtitle: 'DB 엔진·인덱스·NL/Merge/Hash 조인·옵티마이저·Lock·실기 서술형 40유닛 심화',
+    description: '필기 70문항 + 실기 서술형 2문항(75점 합격)을 위해 DB 내부 구조, 성능 모델링, 고급 SQL, B-Tree 인덱스, 조인 3대장, 실행계획·힌트, 소트/페이징, 파티셔닝/병렬, Lock/MVCC, 실기 튜닝까지 40유닛(용어 사전 174개)과 3종 실험실을 담았습니다.',
+    badge: '40유닛 심화',
+    accent: '#4f46e5',
+    mode: 'diagram',
+    labLabel: 'SQLP 튜닝 실험실',
+    roadmapLabel: '출제범위 & 수험서',
+    searchPlaceholder: '하드파싱, B-Tree, 클러스터링 팩터, NL조인, Hash조인, 실행계획, 부분범위처리, MVCC…',
+    moduleCount: 10,
+    unitCount: 40
   }
 ];
 
@@ -127,7 +189,10 @@ const courseLoaders: Record<string, () => Promise<CoursePlugin>> = {
   network: () => import('./network').then((m) => m.networkCourse),
   'ai-agent': () => import('./ai-agent').then((m) => m.aiAgentCourse),
   english: () => import('./english').then((m) => m.englishCourse),
-  cloud: () => import('./cloud').then((m) => m.cloudCourse)
+  cloud: () => import('./cloud').then((m) => m.cloudCourse),
+  'data-analyst': () => import('./data-analyst').then((m) => m.dataAnalystCourse),
+  'bigdata-engineer': () => import('./bigdata-engineer').then((m) => m.bigdataCourse),
+  sqlp: () => import('./sqlp').then((m) => m.sqlpCourse)
 };
 
 export function getCourseManifest(courseId: string): CourseManifest | undefined {
