@@ -181,6 +181,70 @@ export const COURSE_MANIFESTS: CourseManifest[] = [
     searchPlaceholder: '하드파싱, B-Tree, 클러스터링 팩터, NL조인, Hash조인, 실행계획, 부분범위처리, MVCC…',
     moduleCount: 10,
     unitCount: 40
+  },
+  {
+    id: 'dap',
+    categoryId: 'cert',
+    title: 'DAP (데이터아키텍처 전문가) 마스터 코스',
+    shortTitle: 'DAP Master',
+    subtitle: '전사아키텍처(EA)·데이터 표준화·정규화·물리설계·실기 ERD 30점까지 36유닛 심화',
+    description: 'K-DATA 공식 출제기준(필기 100문항 70점 + 실기 30점, 75점 합격)에 맞춰 EA, 요건분석, 데이터 표준화, 논리모델링·정규화·선분이력, 물리설계, 데이터 품질관리, 실기 시나리오 ERD 작성까지 36유닛(용어 사전 148개)과 3종 실험실을 담았습니다.',
+    badge: '36유닛 심화',
+    accent: '#0d9488',
+    mode: 'diagram',
+    labLabel: 'DAP 모델링 실험실',
+    roadmapLabel: '출제범위 & 가이드',
+    searchPlaceholder: 'EA, CRUD 매트릭스, 표준용어, 식별자, 비식별자, BCNF, 선분이력, DQM, ERD…',
+    moduleCount: 9,
+    unitCount: 36
+  },
+  {
+    id: 'adp',
+    categoryId: 'cert',
+    title: 'ADP (데이터분석 전문가) 마스터 코스',
+    shortTitle: 'ADP Master',
+    subtitle: '필기 5과목·고급 수리통계·시계열(ARIMA)·앙상블·CBT 실기 75점 돌파 40유닛 심화',
+    description: '필기 5과목(데이터이해·처리·기획·통계/마이닝·시각화)부터 ADP 실기 킬러인 비모수 검정, 다중공선성/Ridge·Lasso, 시계열 ARIMA·SARIMA, 누수차단 Pipeline, SHAP 해석, 240분 CBT 답안 전략까지 40유닛(용어 사전 166개)과 3종 실험실을 담았습니다.',
+    badge: '40유닛 심화',
+    accent: '#7c3aed',
+    mode: 'diagram',
+    labLabel: 'ADP 통계·시계열 실험실',
+    roadmapLabel: '출제범위 & 가이드',
+    searchPlaceholder: 'MLE, ANOVA, 비모수, VIF, Ridge, Lasso, ADF, ACF, ARIMA, SARIMA, SHAP…',
+    moduleCount: 10,
+    unitCount: 40
+  },
+  {
+    id: 'pe-basic',
+    categoryId: 'cert',
+    title: '정보관리기술사 — 핵심 기본편',
+    shortTitle: '정보관리기술사 기본',
+    subtitle: 'Q-Net 6대 영역(전략·SW공학·PM·DB·OS·네트워크·보안) 기초부터 도식까지 32유닛',
+    description: '국가기술자격 최고봉 정보관리기술사의 방대한 6대 출제영역을 생초보 눈높이 용어 정리와 답안지 도식 구조로 정리했습니다. ISP/EA, ISO 25010, PMBOK·EVM, ACID/CAP/ARIES, OS/알고리즘, Raft/클라우드, 암호학/ISMS-P까지 32유닛(용어 사전 133개)과 3종 실험실을 담았습니다.',
+    badge: '32유닛 기본편',
+    accent: '#1e3a8a',
+    mode: 'diagram',
+    labLabel: '기술사 계산·플래너',
+    roadmapLabel: '출제기준 & 표준',
+    searchPlaceholder: 'ISP, EA, COBIT, ISO 25010, EVM, SPI, CPI, ARIES, CAP, Raft, ISMS-P…',
+    moduleCount: 8,
+    unitCount: 32
+  },
+  {
+    id: 'pe-advanced',
+    categoryId: 'cert',
+    title: '정보관리기술사 — 심화 · 최신토픽 · 답안/면접편',
+    shortTitle: '정보관리기술사 심화',
+    subtitle: 'N2SF·제로트러스트·AI 기본법·최신 법규·PQC·1~4교시 답안·2차 면접 24유닛 실전',
+    description: '최신 고득점 출제 1순위인 N2SF(C·S·O/CDS/RBI), Zero Trust 오버레이, LLM/Agent/MCP·AI 기본법, 개보법·SW진흥법·CSAP, 양자내성암호(PQC)·ZKP·그린IT, 그리고 1~4교시 60점 돌파 답안 공식과 2차 구술 면접까지 24유닛(용어 사전 102개)과 3종 실전 실험실을 담았습니다.',
+    badge: '24유닛 심화·실전',
+    accent: '#9f1239',
+    mode: 'diagram',
+    labLabel: '답안 타이머 · N2SF Lab',
+    roadmapLabel: '최신토픽 & 법규',
+    searchPlaceholder: 'N2SF, 망분리, CDS, RBI, 제로트러스트, AI 기본법, 고영향 AI, PQC, ZKP, 1교시, 면접…',
+    moduleCount: 6,
+    unitCount: 24
   }
 ];
 
@@ -192,7 +256,11 @@ const courseLoaders: Record<string, () => Promise<CoursePlugin>> = {
   cloud: () => import('./cloud').then((m) => m.cloudCourse),
   'data-analyst': () => import('./data-analyst').then((m) => m.dataAnalystCourse),
   'bigdata-engineer': () => import('./bigdata-engineer').then((m) => m.bigdataCourse),
-  sqlp: () => import('./sqlp').then((m) => m.sqlpCourse)
+  sqlp: () => import('./sqlp').then((m) => m.sqlpCourse),
+  dap: () => import('./dap').then((m) => m.dapCourse),
+  adp: () => import('./adp').then((m) => m.adpCourse),
+  'pe-basic': () => import('./pe-basic').then((m) => m.peBasicCourse),
+  'pe-advanced': () => import('./pe-advanced').then((m) => m.peAdvancedCourse)
 };
 
 export function getCourseManifest(courseId: string): CourseManifest | undefined {
