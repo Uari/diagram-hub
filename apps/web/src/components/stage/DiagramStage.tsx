@@ -56,6 +56,46 @@ function svgEl(tag: string, attrs: Record<string, string | number> = {}) {
   return node;
 }
 
+/**
+ * Shrinks font size smoothly (down to minSize) and truncates with ellipsis only if still wider than maxWidth.
+ * Requires textEl to already be appended to the live SVG DOM so getComputedTextLength() is accurate.
+ */
+function fitSvgText(
+  textEl: SVGTextElement,
+  maxWidth: number,
+  baseSize: number,
+  minSize: number
+): void {
+  if (maxWidth <= 20) return;
+  try {
+    let size = baseSize;
+    textEl.style.fontSize = `${size}px`;
+    let len = textEl.getComputedTextLength();
+    if (len <= maxWidth) return;
+
+    // Proportional scale down to minSize
+    const target = Math.max(minSize, (baseSize * maxWidth) / len);
+    size = Number(target.toFixed(2));
+    textEl.style.fontSize = `${size}px`;
+    len = textEl.getComputedTextLength();
+    if (len <= maxWidth) return;
+
+    // Last resort: trim cleanly with ellipsis so it never clips harshly mid-glyph
+    const raw = textEl.textContent || '';
+    let lo = 1;
+    let hi = raw.length;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      textEl.textContent = `${raw.slice(0, mid)}…`;
+      if (textEl.getComputedTextLength() <= maxWidth) lo = mid;
+      else hi = mid - 1;
+    }
+    textEl.textContent = `${raw.slice(0, Math.max(1, lo))}…`;
+  } catch {
+    // Fallback if browser cannot measure offscreen SVG text
+  }
+}
+
 interface Particle {
   el: SVGGElement;
   path: SVGPathElement;
@@ -90,6 +130,17 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
   const [animRunning, setAnimRunning] = useState(true);
   const [isZoomed, setIsZoomed] = useState(false);
   const [isFull, setIsFull] = useState(false);
+  const [fontsLoaded, setFontsLoaded] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    document.fonts?.ready.then(() => {
+      if (active) setFontsLoaded((n) => n + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const animRef = useRef(animRunning);
   const speedRef = useRef(speed);
@@ -122,18 +173,18 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
     const defs = svgEl('defs');
     const cardShadow = svgEl('filter', {
       id: 'cardShadow',
-      x: '-10%',
-      y: '-10%',
-      width: '125%',
-      height: '130%'
+      x: '-8%',
+      y: '-8%',
+      width: '120%',
+      height: '124%'
     });
     cardShadow.appendChild(
       svgEl('feDropShadow', {
         dx: '0',
-        dy: '6',
-        stdDeviation: '6',
+        dy: '4',
+        stdDeviation: '4.5',
         'flood-color': '#0f172a',
-        'flood-opacity': '0.10'
+        'flood-opacity': '0.08'
       })
     );
     defs.appendChild(cardShadow);
@@ -145,7 +196,7 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
       width: '220%',
       height: '220%'
     });
-    pktGlow.appendChild(svgEl('feGaussianBlur', { stdDeviation: '2.4', result: 'blur' }));
+    pktGlow.appendChild(svgEl('feGaussianBlur', { stdDeviation: '2', result: 'blur' }));
     const merge = svgEl('feMerge');
     merge.appendChild(svgEl('feMergeNode', { in: 'blur' }));
     merge.appendChild(svgEl('feMergeNode', { in: 'SourceGraphic' }));
@@ -175,15 +226,17 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
     const gBanners = svgEl('g');
     const gWires = svgEl('g');
     const gNodes = svgEl('g');
+    const gWireLabels = svgEl('g');
     const gPackets = svgEl('g');
     const gFx = svgEl('g') as SVGGElement;
     svg.appendChild(gBanners);
     svg.appendChild(gWires);
     svg.appendChild(gNodes);
     svg.appendChild(gPackets);
+    svg.appendChild(gWireLabels);
     svg.appendChild(gFx);
 
-    // 1. Banners / Walls
+    // 1. Banners / Walls (measure exact label width so Korean text never overflows pill!)
     (diagram.banners || []).forEach((b) => {
       if (b.type === 'wall') {
         const color = b.tone === 'red' ? 'var(--red)' : 'var(--green-3)';
@@ -194,36 +247,47 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
             x2: b.x,
             y2: b.y2,
             stroke: color,
-            'stroke-width': 2.5,
+            'stroke-width': 2.2,
             'stroke-dasharray': '7 5'
           })
         );
-        const pillW = Math.max(150, b.label.length * 8.2);
-        gBanners.appendChild(
-          svgEl('rect', {
-            x: b.x - pillW / 2,
-            y: b.y1 - 14,
-            width: pillW,
-            height: 22,
-            rx: 11,
-            fill: b.tone === 'red' ? 'var(--red-soft)' : 'var(--green)',
-            stroke: color,
-            'stroke-width': 1.4
-          })
-        );
+        const pillRect = svgEl('rect', {
+          x: b.x - 90,
+          y: Math.max(4, b.y1 - 14),
+          width: 180,
+          height: 22,
+          rx: 11,
+          fill: b.tone === 'red' ? 'var(--red-soft)' : 'var(--green)',
+          stroke: color,
+          'stroke-width': 1.3
+        });
+        gBanners.appendChild(pillRect);
+
+        const pillY = Math.max(4, b.y1 - 14);
         const txt = svgEl('text', {
           x: b.x,
-          y: b.y1 + 1,
+          y: pillY + 14.5,
           'text-anchor': 'middle',
           class: 'svg-badge-txt',
           fill: b.tone === 'red' ? 'var(--red-ink)' : 'var(--green-ink)'
-        });
+        }) as SVGTextElement;
         txt.textContent = b.label;
         gBanners.appendChild(txt);
+
+        try {
+          const measured = txt.getComputedTextLength();
+          const pillW = Math.min(340, Math.max(120, measured + 22));
+          const clampedX = Math.max(6, Math.min(814 - pillW, b.x - pillW / 2));
+          pillRect.setAttribute('x', clampedX.toFixed(1));
+          pillRect.setAttribute('width', pillW.toFixed(1));
+          txt.setAttribute('x', (clampedX + pillW / 2).toFixed(1));
+        } catch {
+          // ignore
+        }
       }
     });
 
-    // 2. Wires
+    // 2. Wires (render lines underneath nodes, wire labels above wires with exact measured pill width)
     const wireMap: Record<string, SVGPathElement> = {};
     (diagram.wires || []).forEach((w) => {
       const style = w.style || 'normal';
@@ -247,47 +311,67 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
       wireMap[w.id] = path;
 
       if (w.label) {
-        const lw = Math.max(66, w.label.length * 8.2 + 14);
-        const lx = w.labelX || 0;
-        const ly = w.labelY || 0;
-        gWires.appendChild(
-          svgEl('rect', {
-            x: lx - lw / 2,
-            y: ly - 10,
-            width: lw,
-            height: 19,
-            rx: 6,
-            class: 'svg-label-bg'
-          })
-        );
+        const lx = w.labelX ?? 410;
+        const ly = w.labelY ?? 215;
+        const bgRect = svgEl('rect', {
+          x: lx - 40,
+          y: ly - 10,
+          width: 80,
+          height: 19,
+          rx: 6,
+          class: 'svg-label-bg'
+        });
+        gWireLabels.appendChild(bgRect);
+
         const lt = svgEl('text', {
           x: lx,
           y: ly + 3.5,
           'text-anchor': 'middle',
           class: 'svg-mono',
           style: 'font-size: 9.8px;'
-        });
+        }) as SVGTextElement;
         lt.textContent = w.label;
-        gWires.appendChild(lt);
+        gWireLabels.appendChild(lt);
+
+        try {
+          const measured = lt.getComputedTextLength();
+          const lw = Math.min(260, Math.max(48, measured + 14));
+          const clampedX = Math.max(4, Math.min(816 - lw, lx - lw / 2));
+          const clampedY = Math.max(4, Math.min(410, ly - 10));
+          bgRect.setAttribute('x', clampedX.toFixed(1));
+          bgRect.setAttribute('y', clampedY.toFixed(1));
+          bgRect.setAttribute('width', lw.toFixed(1));
+          lt.setAttribute('x', (clampedX + lw / 2).toFixed(1));
+          lt.setAttribute('y', (clampedY + 13.5).toFixed(1));
+          fitSvgText(lt, lw - 10, 9.8, 8.2);
+        } catch {
+          // ignore
+        }
       }
     });
 
-    // 3. Nodes
-    (diagram.nodes || []).forEach((n) => {
+    // 3. Nodes (Strict clipPath + exact text auto-fit + safe badge positioning + adaptive bullet spacing)
+    (diagram.nodes || []).forEach((n, nodeIdx) => {
       const accent = TONE_ACCENT[n.tone] || '#3b82f6';
+      const clipId = `node-clip-${nodeIdx}`;
+
+      const clip = svgEl('clipPath', { id: clipId });
+      clip.appendChild(svgEl('rect', { x: n.x, y: n.y, width: n.w, height: n.h, rx: 13 }));
+      defs.appendChild(clip);
+
       const grp = svgEl('g', {
         class: 'node-box',
-        opacity: n.faded ? '0.60' : '1'
+        opacity: n.faded ? '0.62' : '1'
       });
 
       if (n.pulse) {
         grp.appendChild(
           svgEl('rect', {
-            x: n.x - 5,
-            y: n.y - 5,
-            width: n.w + 10,
-            height: n.h + 10,
-            rx: 16,
+            x: n.x - 4,
+            y: n.y - 4,
+            width: n.w + 8,
+            height: n.h + 8,
+            rx: 15,
             class: 'node-pulse' + (n.pulse === 'bad' ? ' node-pulse--bad' : '')
           })
         );
@@ -306,93 +390,132 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
       if (n.faded) bodyAttrs['stroke-dasharray'] = '5 4';
       grp.appendChild(svgEl('rect', bodyAttrs));
 
-      const headerH = n.sub ? 50 : 36;
-      grp.appendChild(
-        svgEl('path', {
-          d: `M ${n.x + 13} ${n.y} H ${n.x + n.w - 13} Q ${n.x + n.w} ${n.y} ${n.x + n.w} ${n.y + 13} V ${n.y + headerH} H ${n.x} V ${n.y + 13} Q ${n.x} ${n.y} ${n.x + 13} ${n.y} Z`,
+      // Clipped interior group so nothing can ever bleed outside the card border
+      const inner = svgEl('g', { 'clip-path': `url(#${clipId})` });
+      grp.appendChild(inner);
+
+      const headerH = n.sub ? 48 : 35;
+      inner.appendChild(
+        svgEl('rect', {
+          x: n.x,
+          y: n.y,
+          width: n.w,
+          height: headerH,
           fill: TONE_HEADER[n.tone] || 'var(--card-2)'
         })
       );
-      grp.appendChild(
+      inner.appendChild(
         svgEl('rect', {
-          x: n.x + 14,
+          x: n.x + 12,
           y: n.y,
-          width: n.w - 28,
+          width: Math.max(20, n.w - 24),
           height: 3,
           rx: 1.5,
           fill: accent
         })
       );
-      grp.appendChild(
+      inner.appendChild(
         svgEl('line', {
-          x1: n.x + 1,
+          x1: n.x,
           y1: n.y + headerH,
-          x2: n.x + n.w - 1,
+          x2: n.x + n.w,
           y2: n.y + headerH,
           stroke: 'var(--line)',
           'stroke-width': 1
         })
       );
 
-      const titleEl = svgEl('text', { x: n.x + 13, y: n.y + 23, class: 'svg-title' });
-      titleEl.textContent = n.title;
-      grp.appendChild(titleEl);
-
-      if (n.sub) {
-        const subEl = svgEl('text', { x: n.x + 13, y: n.y + 40, class: 'svg-sub' });
-        subEl.textContent = n.sub;
-        grp.appendChild(subEl);
-      }
-
+      // Badge pill in top-right (rendered on outer grp so it sits crisply on top edge,
+      // and we compute its exact width to reserve clearance if needed)
+      let badgeReserveW = 0;
       if (n.badge) {
         const bs = BADGE_STYLE[n.badgeTone || 'blue'] || BADGE_STYLE.blue;
-        const bw = Math.max(54, n.badge.length * 7.5 + 16);
-        const bx = n.x + n.w - bw - 8;
-        const by = n.y - 10;
-        grp.appendChild(
-          svgEl('rect', {
-            x: bx,
-            y: by,
-            width: bw,
-            height: 20,
-            rx: 10,
-            fill: bs.bg,
-            stroke: bs.stroke,
-            'stroke-width': 1.2
-          })
-        );
+        const badgeRect = svgEl('rect', {
+          x: n.x + n.w - 64,
+          y: n.y - 11,
+          width: 56,
+          height: 19,
+          rx: 9.5,
+          fill: bs.bg,
+          stroke: bs.stroke,
+          'stroke-width': 1.15
+        });
+        grp.appendChild(badgeRect);
+
         const bt = svgEl('text', {
-          x: bx + bw / 2,
-          y: by + 13.5,
+          x: n.x + n.w - 36,
+          y: n.y + 1.8,
           'text-anchor': 'middle',
           class: 'svg-badge-txt',
           fill: bs.fg
-        });
+        }) as SVGTextElement;
         bt.textContent = n.badge;
         grp.appendChild(bt);
+
+        try {
+          const measured = bt.getComputedTextLength();
+          const bw = Math.min(n.w - 24, Math.max(44, measured + 14));
+          const bx = n.x + n.w - bw - 8;
+          badgeRect.setAttribute('x', bx.toFixed(1));
+          badgeRect.setAttribute('width', bw.toFixed(1));
+          bt.setAttribute('x', (bx + bw / 2).toFixed(1));
+          fitSvgText(bt, bw - 8, 9.2, 7.8);
+          badgeReserveW = 0; // badge sits on top edge (y-11..y+8), title sits at y+23 so no overlap!
+        } catch {
+          badgeReserveW = 0;
+        }
       }
 
-      let contentY = n.y + headerH + 20;
-      (n.lines || []).forEach((line) => {
-        const t = svgEl('text', {
-          x: n.x + 12,
-          y: contentY,
-          class: 'svg-sub',
-          style: 'fill: var(--ink-2); font-size: 11px; font-weight: 500;'
+      // Title & subtitle with exact width auto-fit
+      const padX = 11;
+      const availW = n.w - padX * 2 - badgeReserveW;
+
+      const titleEl = svgEl('text', { x: n.x + padX, y: n.y + 23, class: 'svg-title' }) as SVGTextElement;
+      titleEl.textContent = n.title;
+      inner.appendChild(titleEl);
+      fitSvgText(titleEl, availW, 12.6, 9.6);
+
+      if (n.sub) {
+        const subEl = svgEl('text', { x: n.x + padX, y: n.y + 39, class: 'svg-sub' }) as SVGTextElement;
+        subEl.textContent = n.sub;
+        inner.appendChild(subEl);
+        fitSvgText(subEl, n.w - padX * 2, 10.3, 8.6);
+      }
+
+      // Bullet lines with adaptive vertical spacing & exact width auto-fit
+      const lines = n.lines || [];
+      let contentY = n.y + headerH + 17;
+      if (lines.length > 0) {
+        const chartReserve = n.chart ? 72 : 8;
+        const availH = Math.max(20, n.h - headerH - chartReserve - 10);
+        const stepY = Math.min(18, Math.max(13.5, availH / lines.length));
+        const baseLineFont = stepY < 15.5 ? 10 : 10.8;
+
+        lines.forEach((line, idx) => {
+          const ly = n.y + headerH + 16 + idx * stepY;
+          if (ly > n.y + n.h - 6) return;
+          const t = svgEl('text', {
+            x: n.x + padX,
+            y: ly,
+            class: 'svg-sub',
+            style: `fill: var(--ink-2); font-size: ${baseLineFont}px; font-weight: 500;`
+          }) as SVGTextElement;
+          t.textContent = line;
+          inner.appendChild(t);
+          fitSvgText(t, n.w - padX * 2, baseLineFont, 8.6);
+          contentY = ly + 8;
         });
-        t.textContent = line;
-        grp.appendChild(t);
-        contentY += 18;
-      });
+      }
 
+      // Embedded Mini Chart (Equity Line or Bar Chart)
       if (n.chart) {
-        const cx = n.x + 14;
-        const cy = Math.max(contentY + 2, n.y + headerH + 14);
-        const cw = n.w - 28;
-        const ch = n.y + n.h - cy - 14;
+        const cx = n.x + 12;
+        const cy = Math.max(contentY + 2, n.y + headerH + 10);
+        const cw = n.w - 24;
+        const ch = n.y + n.h - cy - 10;
 
-        if (ch >= 52) {
-          grp.appendChild(
+        if (ch >= 46) {
+          inner.appendChild(
             svgEl('rect', {
               x: cx,
               y: cy,
@@ -407,7 +530,7 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
 
           for (let g = 1; g <= 2; g++) {
             const gy = cy + (ch * g) / 3;
-            grp.appendChild(
+            inner.appendChild(
               svgEl('line', {
                 x1: cx + 6,
                 y1: gy,
@@ -421,16 +544,17 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
           }
 
           if (n.chart.type === 'equity') {
-            const padX = 12;
-            const padY = 14;
-            const innerW = cw - padX * 2;
-            const innerH = ch - padY * 2 - 12;
+            const padCX = 10;
+            const padCY = 12;
+            const innerW = cw - padCX * 2;
+            const innerH = ch - padCY * 2 - 12;
+            const legendSlotW = cw / Math.max(1, n.chart.series.length);
 
             n.chart.series.forEach((s, sIdx) => {
               const pts = s.points;
               const coords = pts.map((v, i) => {
-                const px = cx + padX + (i / (pts.length - 1)) * innerW;
-                const py = cy + padY + ((100 - v) / 100) * innerH;
+                const px = cx + padCX + (i / Math.max(1, pts.length - 1)) * innerW;
+                const py = cy + padCY + ((100 - v) / 100) * innerH;
                 return [px, py];
               });
               const d = coords.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
@@ -438,13 +562,13 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
                 d,
                 fill: 'none',
                 stroke: s.color,
-                'stroke-width': s.dashed ? 1.8 : 2.6,
+                'stroke-width': s.dashed ? 1.8 : 2.4,
                 'stroke-linecap': 'round',
                 'stroke-linejoin': 'round'
               };
               if (s.dashed) pathAttrs['stroke-dasharray'] = '4 4';
               const lineEl = svgEl('path', pathAttrs) as SVGPathElement;
-              grp.appendChild(lineEl);
+              inner.appendChild(lineEl);
 
               if (!s.dashed) {
                 try {
@@ -461,24 +585,24 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
               }
 
               const last = coords[coords.length - 1];
-              grp.appendChild(
+              inner.appendChild(
                 svgEl('circle', {
                   cx: last[0],
                   cy: last[1],
-                  r: 3.6,
+                  r: 3.4,
                   fill: s.color,
                   stroke: 'var(--surface)',
                   'stroke-width': 1.4
                 })
               );
 
-              const lgX = cx + 10 + sIdx * 92;
-              const lgY = cy + ch - 6;
-              grp.appendChild(
+              const lgX = cx + 8 + sIdx * legendSlotW;
+              const lgY = cy + ch - 5;
+              inner.appendChild(
                 svgEl('line', {
                   x1: lgX,
                   y1: lgY - 3,
-                  x2: lgX + 12,
+                  x2: lgX + 10,
                   y2: lgY - 3,
                   stroke: s.color,
                   'stroke-width': 2.2,
@@ -486,25 +610,26 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
                 })
               );
               const lgT = svgEl('text', {
-                x: lgX + 16,
+                x: lgX + 14,
                 y: lgY,
                 class: 'svg-mono',
-                style: 'font-size: 9px; fill: var(--muted);'
-              });
+                style: 'font-size: 8.8px; fill: var(--muted);'
+              }) as SVGTextElement;
               lgT.textContent = s.label;
-              grp.appendChild(lgT);
+              inner.appendChild(lgT);
+              fitSvgText(lgT, legendSlotW - 20, 8.8, 7.5);
             });
           } else if (n.chart.type === 'bars') {
             const items = n.chart.items;
-            const gap = 12;
-            const barW = Math.min(40, (cw - 24 - gap * (items.length - 1)) / items.length);
-            const totalW = barW * items.length + gap * (items.length - 1);
+            const gap = 10;
+            const barW = Math.min(38, (cw - 20 - gap * Math.max(0, items.length - 1)) / Math.max(1, items.length));
+            const totalW = barW * items.length + gap * Math.max(0, items.length - 1);
             const startX = cx + (cw - totalW) / 2;
-            const baseY = cy + ch - 20;
-            const maxH = ch - 34;
+            const baseY = cy + ch - 18;
+            const maxH = Math.max(12, ch - 30);
 
             items.forEach((it, idx) => {
-              const bh = Math.max(6, (it.value / 100) * maxH);
+              const bh = Math.max(5, (Math.min(100, Math.max(0, it.value)) / 100) * maxH);
               const bx = startX + idx * (barW + gap);
               const by = baseY - bh;
 
@@ -516,10 +641,10 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
                 rx: 4,
                 fill: it.color,
                 stroke: 'var(--ink)',
-                'stroke-width': 1.2
+                'stroke-width': 1
               });
               rect.style.transition = 'all 0.65s cubic-bezier(.2,.7,.2,1)';
-              grp.appendChild(rect);
+              inner.appendChild(rect);
               requestAnimationFrame(() => {
                 rect.setAttribute('y', String(by));
                 rect.setAttribute('height', String(bh));
@@ -527,13 +652,14 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
 
               const lbl = svgEl('text', {
                 x: bx + barW / 2,
-                y: baseY + 13,
+                y: baseY + 12,
                 'text-anchor': 'middle',
                 class: 'svg-mono',
-                style: 'font-size: 9.5px; fill: var(--muted);'
-              });
+                style: 'font-size: 9px; fill: var(--muted);'
+              }) as SVGTextElement;
               lbl.textContent = it.label;
-              grp.appendChild(lbl);
+              inner.appendChild(lbl);
+              fitSvgText(lbl, barW + gap - 2, 9, 7.5);
             });
           }
         }
@@ -559,20 +685,20 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
             svgEl('circle', {
               cx: 0,
               cy: 0,
-              r: 5.2,
+              r: 4.8,
               fill: spec.fill,
               stroke: spec.stroke,
-              'stroke-width': 1.5
+              'stroke-width': 1.4
             })
           );
         } else if (spec.shape === 'rect') {
           pg.appendChild(
             svgEl('rect', {
-              x: -5.2,
-              y: -5.2,
-              width: 10.4,
-              height: 10.4,
-              rx: 3,
+              x: -4.8,
+              y: -4.8,
+              width: 9.6,
+              height: 9.6,
+              rx: 2.8,
               fill: spec.fill,
               stroke: spec.stroke,
               'stroke-width': 1.4
@@ -581,21 +707,21 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
         } else if (spec.shape === 'bad') {
           pg.appendChild(
             svgEl('rect', {
-              x: -6,
-              y: -6,
-              width: 12,
-              height: 12,
-              rx: 3.5,
+              x: -5.5,
+              y: -5.5,
+              width: 11,
+              height: 11,
+              rx: 3,
               fill: spec.fill,
               stroke: spec.stroke,
-              'stroke-width': 1.4
+              'stroke-width': 1.3
             })
           );
           pg.appendChild(
             svgEl('path', {
-              d: 'M -2.6 -2.6 L 2.6 2.6 M 2.6 -2.6 L -2.6 2.6',
+              d: 'M -2.4 -2.4 L 2.4 2.4 M 2.4 -2.4 L -2.4 2.4',
               stroke: '#ffffff',
-              'stroke-width': 1.7,
+              'stroke-width': 1.6,
               'stroke-linecap': 'round'
             })
           );
@@ -619,11 +745,11 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
       const ring = svgEl('circle', {
         cx: x,
         cy: y,
-        r: 5,
+        r: 4.5,
         fill: 'none',
         stroke: color,
-        'stroke-width': 2,
-        opacity: '0.85'
+        'stroke-width': 1.8,
+        opacity: '0.8'
       });
       fxLayer.appendChild(ring);
       const start = performance.now();
@@ -633,8 +759,8 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
           ring.remove();
           return;
         }
-        ring.setAttribute('r', (5 + p * 12).toFixed(1));
-        ring.setAttribute('opacity', (0.85 * (1 - p)).toFixed(2));
+        ring.setAttribute('r', (4.5 + p * 11).toFixed(1));
+        ring.setAttribute('opacity', (0.8 * (1 - p)).toFixed(2));
         requestAnimationFrame(stepFx);
       }
       requestAnimationFrame(stepFx);
@@ -665,77 +791,88 @@ export const DiagramStage: React.FC<DiagramStageProps> = ({
     rafId = requestAnimationFrame(tick);
 
     return () => cancelAnimationFrame(rafId);
-  }, [diagram]);
+  }, [diagram, fontsLoaded]);
 
   return (
     <section className={`card stage${isFull ? ' is-full' : ''}`} aria-label="움직이는 다이어그램 무대">
-      <div className="stage__hud">
-        {hud.map((chip, idx) => (
-          <div key={`${chip.label}-${idx}`} className="chip is-flash" data-level={chip.level}>
-            <span className="chip__label">{chip.label}</span>
-            <span className="chip__value">{chip.value}</span>
-          </div>
-        ))}
-      </div>
+      <div className="stage__bar">
+        <div className="stage__hud">
+          {hud.map((chip, idx) => (
+            <div key={`${chip.label}-${idx}`} className="chip is-flash" data-level={chip.level}>
+              <span className="chip__label">{chip.label}</span>
+              <span className="chip__value">{chip.value}</span>
+            </div>
+          ))}
+        </div>
 
-      <div className="stage__tools">
-        <button
-          type="button"
-          id="playPauseBtn"
-          className={`tool${!animRunning ? ' is-on' : ''}`}
-          onClick={() => setAnimRunning((v) => !v)}
-        >
-          <span>{animRunning ? '일시정지' : '재생'}</span>
-        </button>
-        <button
-          type="button"
-          id="autoStepBtn"
-          className={`tool${autoStep ? ' is-on' : ''}`}
-          onClick={onToggleAutoStep}
-        >
-          <span>{autoStep ? '자동진행 중' : '자동진행'}</span>
-        </button>
-        <button type="button" id="speedBtn" className="tool" onClick={onCycleSpeed}>
-          {speed.toFixed(1)}x
-        </button>
-        <button
-          type="button"
-          className={`tool tool--mobile-zoom${isZoomed ? ' is-on' : ''}`}
-          onClick={() => {
-            setIsZoomed((z) => {
-              if (z && canvasRef.current) {
-                canvasRef.current.scrollLeft = 0;
-                canvasRef.current.scrollTop = 0;
-              }
-              return !z;
-            });
-          }}
-        >
-          {isZoomed ? '화면 맞춤' : '확대 보기'}
-        </button>
-        <button
-          type="button"
-          className={`tool tool--expand${isFull ? ' is-on' : ''}`}
-          onClick={() => setIsFull((f) => !f)}
-          title="전체화면 확대"
-          aria-label="전체화면 전환"
-        >
-          {isFull ? '닫기' : '전체화면'}
-        </button>
+        <div className="stage__tools">
+          <button
+            type="button"
+            id="playPauseBtn"
+            className={`tool${!animRunning ? ' is-on' : ''}`}
+            onClick={() => setAnimRunning((v) => !v)}
+          >
+            <span>{animRunning ? '일시정지' : '재생'}</span>
+          </button>
+          <button
+            type="button"
+            id="autoStepBtn"
+            className={`tool${autoStep ? ' is-on' : ''}`}
+            onClick={onToggleAutoStep}
+          >
+            <span>{autoStep ? '자동진행 중' : '자동진행'}</span>
+          </button>
+          <button type="button" id="speedBtn" className="tool" onClick={onCycleSpeed}>
+            {speed.toFixed(1)}x
+          </button>
+          <button
+            type="button"
+            className={`tool tool--mobile-zoom${isZoomed ? ' is-on' : ''}`}
+            onClick={() => {
+              setIsZoomed((z) => {
+                if (z && canvasRef.current) {
+                  canvasRef.current.scrollLeft = 0;
+                  canvasRef.current.scrollTop = 0;
+                }
+                return !z;
+              });
+            }}
+          >
+            {isZoomed ? '화면 맞춤' : '확대 보기'}
+          </button>
+          <button
+            type="button"
+            className={`tool tool--expand${isFull ? ' is-on' : ''}`}
+            onClick={() => setIsFull((f) => !f)}
+            title="전체화면 확대"
+            aria-label="전체화면 전환"
+          >
+            {isFull ? '닫기' : '전체화면'}
+          </button>
+        </div>
       </div>
 
       <div className={`stage__canvas${isZoomed ? ' is-zoomed' : ''}`} ref={canvasRef}>
-        <svg ref={svgRef} className="stage-svg" viewBox="0 0 820 430" width="820" height="430" role="img" aria-label="인터랙티브 다이어그램" />
+        <svg
+          ref={svgRef}
+          className="stage-svg"
+          viewBox="-10 -12 840 454"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="인터랙티브 다이어그램"
+        />
       </div>
 
-      <div className="stage__legend">
-        {legend.map((l, idx) => (
-          <span key={`${l.kind}-${idx}`}>
-            <i className={`lg lg--${l.kind}`} />
-            {l.label}
-          </span>
-        ))}
-      </div>
+      {legend.length > 0 && (
+        <div className="stage__legend">
+          {legend.map((l, idx) => (
+            <span key={`${l.kind}-${idx}`}>
+              <i className={`lg lg--${l.kind}`} />
+              {l.label}
+            </span>
+          ))}
+        </div>
+      )}
     </section>
   );
 };
